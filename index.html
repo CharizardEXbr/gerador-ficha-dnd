@@ -1,0 +1,843 @@
+<!DOCTYPE html>
+<html lang="pt-PT">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+    <title>Ficha D&D 5E - Pro Rev43</title>
+    
+    <script src="https://cdn.tailwindcss.com"></script>
+    <script src="https://unpkg.com/lucide@latest"></script>
+
+    <style>
+        /* Estilos Base e Utilitários */
+        body { -webkit-tap-highlight-color: transparent; }
+        input[type=number]::-webkit-inner-spin-button { -webkit-appearance: none; margin: 0; }
+        .no-scrollbar::-webkit-scrollbar { display: none; }
+        select { appearance: none; -webkit-appearance: none; background-image: none; }
+        
+        /* Botões de Abas */
+        .tab-btn { transition: all 0.2s; color: #64748b; font-weight: 700; text-transform: uppercase; letter-spacing: 0.1em; font-size: 0.65rem; }
+        .tab-btn.active { background-color: white; color: #4f46e5; box-shadow: 0 4px 6px -1px rgba(0,0,0,0.1); transform: scale(1.05); }
+
+        /* Checkboxes Customizados */
+        .chk-skill { width: 1.1rem; height: 1.1rem; border-radius: 0.25rem; border: 2px solid #cbd5e1; appearance: none; cursor: pointer; display: flex; align-items: center; justify-content: center; background-color: white; flex-shrink: 0; transition: all 0.2s; }
+        .chk-skill.checked { background-color: #4f46e5; border-color: #4f46e5; }
+        .chk-skill.checked::after { content: '✔'; color: white; font-size: 0.7rem; font-weight: bold; }
+        .chk-skill.owned { background-color: #d1fae5; border-color: #10b981; cursor: not-allowed; }
+        .chk-skill.owned::after { content: '✔'; color: #065f46; font-size: 0.7rem; font-weight: bold; }
+        
+        /* Death Saves & Slots */
+        .death-circle { width: 1rem; height: 1rem; border-radius: 50%; border: 2px solid #cbd5e1; cursor: pointer; transition: all 0.2s; }
+        .death-circle.success.active { background-color: #22c55e; border-color: #22c55e; }
+        .death-circle.fail.active { background-color: #ef4444; border-color: #ef4444; }
+
+        .slot-pip { width: 12px; height: 12px; border-radius: 50%; border: 1px solid #6366f1; transition: all 0.2s; cursor: pointer; }
+        .slot-pip.used { background-color: #e2e8f0; border-color: #cbd5e1; }
+        .slot-pip.available { background-color: #6366f1; box-shadow: 0 0 4px #6366f1; }
+
+        /* Controle de Vida */
+        .hp-btn { background-color: rgba(255,255,255,0.1); color: white; width: 28px; height: 28px; border-radius: 8px; display: flex; align-items: center; justify-content: center; font-weight: bold; font-size: 16px; cursor: pointer; transition: background-color 0.2s; user-select: none; border: 1px solid rgba(255,255,255,0.1); }
+        .hp-btn:hover { background-color: rgba(255,255,255,0.2); }
+        .hp-btn:active { transform: scale(0.95); background-color: rgba(255,255,255,0.3); }
+
+        /* Modal Backdrop */
+        .modal-bg { background-color: rgba(0,0,0,0.6); backdrop-filter: blur(4px); }
+    </style>
+</head>
+<body class="bg-slate-100 text-slate-900 font-sans min-h-screen pb-24 relative">
+
+    <!-- HEADER -->
+    <header class="bg-[#1a1f2e] text-white p-4 sticky top-0 z-40 border-b-2 border-indigo-500 shadow-lg">
+        <div class="max-w-xl mx-auto flex justify-between items-center">
+            <div class="flex items-center gap-3">
+                <div class="bg-indigo-600 p-2 rounded-lg"><i data-lucide="shield" class="w-5 h-5"></i></div>
+                <div>
+                    <h1 id="headerName" class="text-base font-black uppercase tracking-tighter w-32 truncate">NOVO HERÓI</h1>
+                    <p class="text-[9px] font-bold text-slate-400 uppercase tracking-widest">D&D 5E - Pro Edition</p>
+                </div>
+            </div>
+            <div class="flex gap-2">
+                <button onclick="app.toggleMenu()" class="bg-slate-700 p-2 rounded-xl active:bg-slate-600 transition-colors" title="Menu"><i data-lucide="menu" class="w-4 h-4 text-white"></i></button>
+            </div>
+        </div>
+        
+        <!-- MENU DROPDOWN (ATUALIZADO PARA JSON) -->
+        <div id="main-menu" class="hidden max-w-xl mx-auto mt-2 bg-slate-800 rounded-xl p-2 absolute left-4 right-4 shadow-xl border border-slate-700 z-50">
+            <div class="grid grid-cols-2 gap-2">
+                <!-- Backup JSON -->
+                <button onclick="app.baixarBackup()" class="col-span-2 bg-sky-600 hover:bg-sky-500 p-3 rounded-lg text-xs font-bold text-white flex items-center justify-center gap-2 border border-sky-400/30">
+                    <i data-lucide="download" class="w-4 h-4"></i> Baixar Backup (JSON)
+                </button>
+                <button onclick="app.carregarBackup()" class="col-span-2 bg-amber-600 hover:bg-amber-500 p-3 rounded-lg text-xs font-bold text-white flex items-center justify-center gap-2 border border-amber-400/30">
+                    <i data-lucide="upload" class="w-4 h-4"></i> Carregar Backup (JSON)
+                </button>
+                
+                <div class="h-px bg-slate-600 col-span-2 my-1"></div>
+
+                <!-- Ações de Jogo -->
+                <button onclick="app.confirmAction('descansoCurto')" class="bg-slate-700 hover:bg-slate-600 p-3 rounded-lg text-xs font-bold text-white flex items-center justify-center gap-2"><i data-lucide="coffee" class="w-4 h-4"></i> Descanso Curto</button>
+                <button onclick="app.confirmAction('descansoLongo')" class="bg-indigo-900 hover:bg-indigo-800 p-3 rounded-lg text-xs font-bold text-white flex items-center justify-center gap-2"><i data-lucide="moon" class="w-4 h-4"></i> Descanso Longo</button>
+                
+                <!-- Exportar HTML (Legado) -->
+                <button onclick="app.exportar()" class="bg-emerald-800 hover:bg-emerald-700 p-3 rounded-lg text-xs font-bold text-white flex items-center justify-center gap-2"><i data-lucide="file-code" class="w-4 h-4"></i> Exportar HTML</button>
+                
+                <!-- Reset -->
+                <button onclick="app.confirmAction('reset')" class="bg-red-900 hover:bg-red-800 p-3 rounded-lg text-xs font-bold text-white flex items-center justify-center gap-2"><i data-lucide="trash-2" class="w-4 h-4"></i> Resetar</button>
+            </div>
+        </div>
+    </header>
+
+    <main class="max-w-xl mx-auto p-3 space-y-4">
+
+        <!-- CABEÇALHO DA FICHA (Inputs Básicos) -->
+        <div class="bg-white rounded-[2rem] p-5 shadow-sm border border-slate-200 space-y-4">
+            <input type="text" id="inpNome" oninput="app.updateField('nome', this.value)" class="w-full text-2xl font-black outline-none border-b-2 border-slate-100 focus:border-indigo-500 uppercase text-indigo-900 placeholder-slate-300 transition-colors" placeholder="NOME DO HERÓI">
+            
+            <div class="grid grid-cols-2 gap-3">
+                <div class="space-y-1">
+                    <label class="text-[8px] font-black text-slate-400 uppercase tracking-widest">Raça</label>
+                    <div class="relative">
+                        <select id="selRaca" onchange="app.setRaca(this.value)" class="w-full bg-slate-50 p-2 rounded-xl text-xs font-bold outline-none appearance-none"></select>
+                        <i data-lucide="chevron-down" class="w-3 h-3 absolute right-2 top-2.5 text-slate-400 pointer-events-none"></i>
+                    </div>
+                </div>
+                <div class="space-y-1">
+                    <label class="text-[8px] font-black text-slate-400 uppercase tracking-widest">Classe</label>
+                    <div class="relative">
+                        <select id="selClasse" onchange="app.setClasse(this.value)" class="w-full bg-slate-50 p-2 rounded-xl text-xs font-bold outline-none appearance-none"></select>
+                        <i data-lucide="chevron-down" class="w-3 h-3 absolute right-2 top-2.5 text-slate-400 pointer-events-none"></i>
+                    </div>
+                </div>
+                <div class="space-y-1">
+                    <label class="text-[8px] font-black text-slate-400 uppercase tracking-widest">Subclasse</label>
+                    <div class="relative">
+                        <select id="selSubclasse" onchange="app.updateField('subclasse', this.value)" class="w-full bg-indigo-50 text-indigo-700 p-2 rounded-xl text-xs font-bold outline-none border border-indigo-100 appearance-none"></select>
+                        <i data-lucide="chevron-down" class="w-3 h-3 absolute right-2 top-2.5 text-indigo-400 pointer-events-none"></i>
+                    </div>
+                </div>
+                <div class="bg-slate-900 rounded-xl p-1 text-center text-white flex flex-col justify-center shadow-md">
+                    <label class="text-[7px] font-black text-slate-500 uppercase">Nível</label>
+                    <div class="flex items-center justify-center gap-1">
+                        <button onclick="app.modNivel(-1)" class="p-1 hover:text-indigo-400 transition-colors"><i data-lucide="chevron-left" class="w-4 h-4"></i></button>
+                        <input type="number" id="inpNivel" onchange="app.setNivel(this.value)" class="bg-transparent text-xl font-black outline-none text-center w-8" value="1" min="1" max="20">
+                        <button onclick="app.modNivel(1)" class="p-1 hover:text-indigo-400 transition-colors"><i data-lucide="chevron-right" class="w-4 h-4"></i></button>
+                    </div>
+                </div>
+            </div>
+            
+            <div class="grid grid-cols-2 gap-3 pt-2 border-t border-slate-100">
+                <div class="space-y-1">
+                    <label class="text-[8px] font-black text-slate-400 uppercase tracking-widest">XP</label>
+                    <input type="number" id="inpXP" onchange="app.updateField('xp', this.value)" class="w-full bg-slate-50 p-2 rounded-xl text-xs font-bold outline-none text-center text-slate-700" placeholder="0">
+                </div>
+                <div class="space-y-1">
+                    <label class="text-[8px] font-black text-slate-400 uppercase tracking-widest">Alinhamento</label>
+                    <select id="selAlinhamento" onchange="app.updateField('alinhamento', this.value)" class="w-full bg-slate-50 p-2 rounded-xl text-xs font-bold outline-none appearance-none text-center text-slate-700">
+                        <option value="">-</option><option value="Leal e Bom">Leal e Bom</option><option value="Neutro e Bom">Neutro e Bom</option><option value="Caótico e Bom">Caótico e Bom</option><option value="Leal e Neutro">Leal e Neutro</option><option value="Neutro">Neutro</option><option value="Caótico e Neutro">Caótico e Neutro</option><option value="Leal e Mau">Leal e Mau</option><option value="Neutro e Mau">Neutro e Mau</option><option value="Caótico e Mau">Caótico e Mau</option>
+                    </select>
+                </div>
+            </div>
+        </div>
+
+        <!-- BARRA DE NAVEGAÇÃO -->
+        <nav class="flex p-1 bg-slate-200 rounded-2xl sticky top-[72px] z-30 shadow-inner">
+            <button onclick="app.setTab('status')" id="tab-status" class="tab-btn flex-1 py-3 rounded-xl active">Status</button>
+            <button onclick="app.setTab('criacao')" id="tab-criacao" class="tab-btn flex-1 py-3 rounded-xl">Criação</button>
+            <button onclick="app.setTab('magias')" id="tab-magias" class="tab-btn flex-1 py-3 rounded-xl">Poderes</button>
+            <button onclick="app.setTab('bio')" id="tab-bio" class="tab-btn flex-1 py-3 rounded-xl">Bio</button>
+        </nav>
+
+        <!-- === ABA: STATUS === -->
+        <div id="view-status" class="space-y-4">
+            
+            <!-- Card de Vida -->
+            <div class="bg-[#1a1f2e] text-white rounded-[2.5rem] p-6 shadow-xl border-b-8 border-slate-900 relative overflow-hidden transition-all" id="hp-card">
+                <div class="flex justify-between items-center mb-6">
+                    <div class="hp-input-group flex-1 mr-2">
+                        <p class="text-[9px] font-black uppercase text-emerald-400 tracking-widest mb-1">Vida Atual</p>
+                        <div class="flex items-center gap-2 w-full justify-center">
+                            <button onclick="app.modVida(-1)" class="hp-btn text-red-400 border-red-500/30 hover:bg-red-500/20">-</button>
+                            <input type="number" id="inpVidaAtual" onchange="app.updateField('vidaAtual', this.value)" class="bg-transparent text-4xl font-black w-20 outline-none text-center text-white focus:text-emerald-400 transition-colors">
+                            <button onclick="app.modVida(1)" class="hp-btn text-emerald-400 border-emerald-500/30 hover:bg-emerald-500/20">+</button>
+                        </div>
+                    </div>
+                    <div class="text-2xl text-slate-600 font-thin">/</div>
+                    <div class="hp-input-group flex-1 ml-2 bg-slate-800/50">
+                        <p class="text-[9px] font-black uppercase text-slate-400 tracking-widest mb-1">Máxima</p>
+                        <div class="flex items-center gap-2 w-full justify-center">
+                            <button onclick="app.modVidaMax(-1)" class="hp-btn text-slate-400 text-xs h-6 w-6">-</button>
+                            <span id="txtVidaMax" class="text-2xl font-black text-slate-300 w-16 text-center">10</span>
+                            <button onclick="app.modVidaMax(1)" class="hp-btn text-slate-400 text-xs h-6 w-6">+</button>
+                        </div>
+                    </div>
+                </div>
+                <div class="flex justify-between items-end border-t border-white/10 pt-4">
+                    <div id="death-saves-container" class="hidden flex-1 mr-4">
+                        <p class="text-[8px] font-black uppercase text-red-400 mb-1">Salvaguardas de Morte</p>
+                        <div class="flex gap-4">
+                            <div class="flex gap-1" id="death-success-dots"></div>
+                            <div class="flex gap-1" id="death-fail-dots"></div>
+                        </div>
+                        <button onclick="app.resetDeathSaves()" class="text-[9px] text-slate-500 hover:text-white mt-1 underline">Reset</button>
+                    </div>
+                    <div class="text-right flex-1">
+                         <p class="text-[8px] font-black uppercase text-slate-500 tracking-widest mb-1">Dados de Vida</p>
+                         <div class="flex items-center justify-end gap-2 mb-1">
+                             <span id="txtHDCurr" class="text-lg font-bold">1</span>
+                             <span class="text-xs text-slate-600 font-bold">/</span>
+                             <span id="txtHDTotal" class="text-sm text-slate-500 font-bold">1</span>
+                             <span id="txtHDType" class="text-[10px] text-indigo-400 font-black ml-1 bg-indigo-900/50 px-1.5 py-0.5 rounded">d8</span>
+                         </div>
+                         <div class="flex gap-1 justify-end">
+                             <button onclick="app.modHD(-1)" class="w-5 h-5 bg-slate-800 rounded flex items-center justify-center text-[10px] hover:bg-red-900">-</button>
+                             <button onclick="app.modHD(1)" class="w-5 h-5 bg-slate-800 rounded flex items-center justify-center text-[10px] hover:bg-green-900">+</button>
+                         </div>
+                    </div>
+                </div>
+            </div>
+
+            <!-- Status Básicos -->
+            <div class="grid grid-cols-3 gap-2">
+                <div class="bg-white border border-slate-200 rounded-2xl p-3 text-center shadow-sm"><p class="text-[7px] font-black text-slate-400 uppercase mb-1">CA</p><input type="number" id="inpCA" onchange="app.updateField('ca', this.value)" class="w-full text-xl font-black text-center outline-none bg-transparent text-slate-800"></div>
+                <div class="bg-white border border-slate-200 rounded-2xl p-3 text-center shadow-sm"><p class="text-[7px] font-black text-slate-400 uppercase mb-1">Iniciativa</p><input type="text" id="inpInic" onchange="app.updateField('inic', this.value)" class="w-full text-xl font-black text-center outline-none bg-transparent text-slate-800"></div>
+                <div class="bg-white border border-slate-200 rounded-2xl p-3 text-center shadow-sm"><p class="text-[7px] font-black text-slate-400 uppercase mb-1">Desloc.</p><input type="text" id="inpDesloc" onchange="app.updateField('desloc', this.value)" class="w-full text-lg font-black text-center outline-none bg-transparent text-slate-800"></div>
+            </div>
+            
+            <!-- Lista de Ataques -->
+            <div class="bg-white border border-slate-200 rounded-2xl p-4 shadow-sm">
+                <div class="flex justify-between items-center mb-3">
+                    <h3 class="text-[10px] font-black text-slate-400 uppercase tracking-widest flex items-center gap-2"><i data-lucide="sword" class="w-4 h-4"></i> Ataques & Magias</h3>
+                    <button onclick="app.openAttackModal()" class="text-[10px] font-bold text-indigo-600 bg-indigo-50 px-3 py-2 rounded-lg border border-indigo-100 active:scale-95 transition-transform">+ Add</button>
+                </div>
+                <div id="container-ataques" class="space-y-2"></div>
+            </div>
+
+            <!-- Sabedoria Passiva -->
+            <div class="bg-slate-200 text-slate-600 rounded-xl p-3 flex justify-between items-center shadow-inner border border-slate-300">
+                <div class="flex items-center gap-2"><i data-lucide="eye" class="w-4 h-4 opacity-50"></i><span class="text-[10px] font-black uppercase tracking-widest">Sabedoria Passiva</span></div>
+                <span id="txtPassiveWis" class="text-lg font-black">10</span>
+            </div>
+            
+            <!-- Proficiência -->
+            <div class="bg-indigo-600 text-white rounded-2xl p-4 flex justify-between items-center shadow-md">
+                <span class="text-[10px] font-black uppercase tracking-widest flex items-center gap-2"><i data-lucide="award" class="w-4 h-4 text-indigo-200"></i> Proficiência</span>
+                <span id="txtProf" class="text-2xl font-black">+2</span>
+            </div>
+
+            <!-- Atributos e Perícias -->
+            <div id="container-atributos" class="grid grid-cols-1 gap-2"></div>
+            <div class="bg-white border border-slate-200 rounded-2xl p-4 shadow-sm">
+                <h3 class="text-[10px] font-black text-slate-400 uppercase tracking-widest mb-3 flex items-center gap-2"><i data-lucide="list-checks" class="w-4 h-4"></i> Perícias Totais</h3>
+                <div id="container-pericias-status" class="grid grid-cols-1 gap-1"></div>
+            </div>
+        </div>
+
+        <!-- === ABA: CRIAÇÃO === -->
+        <div id="view-criacao" class="space-y-6 hidden">
+             <div class="bg-[#1a1f2e] text-white rounded-[2rem] p-6 shadow-xl border-b-4 border-indigo-600">
+                <div class="flex gap-2 mb-6">
+                    <button onclick="app.setMetodo('padrao')" id="btnMetodoPadrao" class="flex-1 py-2 rounded-xl text-[9px] font-black uppercase bg-indigo-500 text-white">Padrão</button>
+                    <button onclick="app.setMetodo('dados')" id="btnMetodoDados" class="flex-1 py-2 rounded-xl text-[9px] font-black uppercase bg-slate-700 text-slate-300">Dados</button>
+                </div>
+                <div class="bg-slate-900/50 p-4 rounded-2xl border border-white/5 text-center mb-4">
+                    <p id="pool-title" class="text-[8px] font-black text-slate-500 uppercase tracking-widest mb-3">Valores Padrão</p>
+                    <div class="flex flex-wrap justify-center gap-2" id="pool-display"></div>
+                    <button id="btnRolar" onclick="app.rolarDados()" class="mt-4 w-full bg-orange-500 py-3 rounded-xl text-[10px] font-black uppercase flex items-center justify-center gap-2 shadow-lg hidden"><i data-lucide="dices" class="w-4 h-4"></i> Rolar 4d6</button>
+                </div>
+                <div class="grid grid-cols-2 gap-3" id="creation-selectors"></div>
+            </div>
+            <div class="bg-white rounded-[2rem] p-6 shadow-sm border border-slate-200">
+                <div class="mb-6">
+                    <label class="text-[9px] font-black text-slate-400 uppercase tracking-widest block mb-2">1. Antecedente (Background)</label>
+                    <div class="relative">
+                        <select id="selAntecedente" onchange="app.setAntecedente(this.value)" class="w-full bg-slate-50 p-3 rounded-xl text-xs font-bold outline-none border border-transparent focus:border-indigo-500 appearance-none"></select>
+                        <i data-lucide="chevron-down" class="w-3 h-3 absolute right-3 top-3.5 text-slate-400 pointer-events-none"></i>
+                    </div>
+                    <div id="feedback-bg-skills" class="mt-2 flex gap-2 flex-wrap"></div>
+                </div>
+                <div>
+                    <div class="flex justify-between items-end mb-3">
+                        <label class="text-[9px] font-black text-slate-400 uppercase tracking-widest block">2. Perícias de Classe</label>
+                        <span id="skill-count-badge" class="text-[9px] font-black px-2 py-0.5 rounded-lg bg-slate-100 text-slate-500">0/2</span>
+                    </div>
+                    <div id="class-skill-options" class="grid grid-cols-2 gap-2"></div>
+                </div>
+            </div>
+            <button onclick="app.aplicarCriacao()" class="w-full bg-indigo-600 text-white py-5 rounded-[2rem] text-sm font-black uppercase shadow-xl active:scale-95 transition-all">Aplicar e Gerar Ficha</button>
+        </div>
+
+        <!-- === ABA: PODERES === -->
+        <div id="view-magias" class="space-y-6 hidden">
+            <div class="bg-indigo-900 text-white rounded-[2rem] p-5 shadow-lg border-b-4 border-indigo-700 flex justify-between text-center sticky top-[72px] z-20 mt-2">
+                <div><p class="text-[8px] font-black text-indigo-300 uppercase tracking-widest mb-1">Atributo</p><p id="txtSpellAttr" class="text-lg font-black">INT</p></div>
+                <div class="border-x border-indigo-700 px-4"><p class="text-[8px] font-black text-indigo-300 uppercase tracking-widest mb-1">CD Magia</p><p id="txtSpellDC" class="text-2xl font-black">10</p></div>
+                <div><p class="text-[8px] font-black text-indigo-300 uppercase tracking-widest mb-1">Ataque</p><p id="txtSpellAtk" class="text-lg font-black">+0</p></div>
+            </div>
+            <div class="bg-indigo-50 border border-indigo-100 rounded-2xl p-4"><h3 class="text-[9px] font-black text-indigo-400 uppercase tracking-widest mb-2">Habilidades de Raça</h3><div id="container-tracos" class="flex flex-wrap gap-2"></div></div>
+            <div id="grimorio-container" class="space-y-4"></div>
+            <div class="bg-white rounded-3xl p-5 border border-slate-200 shadow-sm space-y-4"><h3 class="text-[10px] font-black text-slate-400 uppercase tracking-widest mb-2">Anotações Livres</h3><textarea id="inpMagiasText" oninput="app.updateField('magiasTexto', this.value)" class="w-full h-48 text-sm font-medium leading-relaxed outline-none border-none bg-slate-50 rounded-2xl p-4 no-scrollbar" placeholder="Outros poderes..."></textarea></div>
+        </div>
+
+        <!-- === ABA: BIO === -->
+        <div id="view-bio" class="space-y-4 hidden">
+            <div class="bg-amber-50 rounded-3xl p-5 border border-amber-200 space-y-4 shadow-sm">
+                <h3 class="text-[10px] font-black text-amber-600 uppercase tracking-widest mb-2 flex items-center gap-2"><i data-lucide="coins" class="w-4 h-4"></i> Carteira</h3>
+                <div class="grid grid-cols-5 gap-2 text-center">
+                    <div><label class="block text-[8px] font-black text-amber-700/50 mb-1">PC</label><input type="number" id="coin-pc" onchange="app.updateCoin('pc', this.value)" class="w-full bg-white rounded-lg p-2 text-xs font-bold text-center border border-amber-100 outline-none focus:border-amber-400"></div>
+                    <div><label class="block text-[8px] font-black text-slate-400 mb-1">PP</label><input type="number" id="coin-pp" onchange="app.updateCoin('pp', this.value)" class="w-full bg-white rounded-lg p-2 text-xs font-bold text-center border border-slate-200 outline-none focus:border-slate-400"></div>
+                    <div><label class="block text-[8px] font-black text-yellow-600/50 mb-1">PE</label><input type="number" id="coin-pe" onchange="app.updateCoin('pe', this.value)" class="w-full bg-white rounded-lg p-2 text-xs font-bold text-center border border-yellow-100 outline-none focus:border-yellow-400"></div>
+                    <div><label class="block text-[8px] font-black text-yellow-600 mb-1">PO</label><input type="number" id="coin-po" onchange="app.updateCoin('po', this.value)" class="w-full bg-white rounded-lg p-2 text-xs font-bold text-center border border-yellow-200 outline-none focus:border-yellow-500 text-yellow-700"></div>
+                    <div><label class="block text-[8px] font-black text-cyan-600 mb-1">PL</label><input type="number" id="coin-pl" onchange="app.updateCoin('pl', this.value)" class="w-full bg-white rounded-lg p-2 text-xs font-bold text-center border border-cyan-100 outline-none focus:border-cyan-400 text-cyan-700"></div>
+                </div>
+            </div>
+            <div class="bg-white rounded-3xl p-5 border border-slate-200 space-y-4"><h3 class="text-[10px] font-black text-slate-400 uppercase tracking-widest mb-2">Personalidade</h3><div class="grid grid-cols-1 gap-3"><div><label class="text-[8px] font-black text-slate-400 uppercase">Traços</label><textarea id="inpTracos" oninput="app.updateField('tracosPersonalidade', this.value)" class="w-full h-16 bg-slate-50 p-3 rounded-xl text-xs outline-none resize-none"></textarea></div><div><label class="text-[8px] font-black text-slate-400 uppercase">Ideais</label><textarea id="inpIdeais" oninput="app.updateField('ideais', this.value)" class="w-full h-16 bg-slate-50 p-3 rounded-xl text-xs outline-none resize-none"></textarea></div><div><label class="text-[8px] font-black text-slate-400 uppercase">Vínculos</label><textarea id="inpVinculos" oninput="app.updateField('vinculos', this.value)" class="w-full h-16 bg-slate-50 p-3 rounded-xl text-xs outline-none resize-none"></textarea></div><div><label class="text-[8px] font-black text-slate-400 uppercase">Fraquezas</label><textarea id="inpFraquezas" oninput="app.updateField('fraquezas', this.value)" class="w-full h-16 bg-slate-50 p-3 rounded-xl text-xs outline-none resize-none"></textarea></div></div></div>
+            <div class="bg-white rounded-3xl p-5 border border-slate-200"><h3 class="text-[10px] font-black text-slate-400 uppercase tracking-widest mb-2">História</h3><textarea id="inpHistoria" oninput="app.updateField('historia', this.value)" class="w-full h-48 text-sm bg-transparent outline-none resize-none"></textarea></div>
+            <div class="bg-white rounded-3xl p-5 border border-slate-200"><h3 class="text-[10px] font-black text-slate-400 uppercase tracking-widest mb-2">Inventário (Equipamentos)</h3><textarea id="inpInventario" oninput="app.updateField('inventario', this.value)" class="w-full h-48 text-sm bg-transparent outline-none resize-none"></textarea></div>
+        </div>
+    </main>
+
+    <!-- === COMPONENTES FLUTUANTES === -->
+
+    <!-- TOAST NOTIFICATION -->
+    <div id="toast" class="fixed top-4 left-1/2 -translate-x-1/2 bg-slate-800 text-white px-6 py-3 rounded-full shadow-2xl z-[100] transition-all opacity-0 pointer-events-none translate-y-[-100%] flex items-center gap-2">
+        <i data-lucide="check-circle" class="w-4 h-4 text-emerald-400"></i>
+        <span id="toast-msg" class="text-xs font-bold">Ação realizada</span>
+    </div>
+
+    <!-- MODAL ATAQUE -->
+    <div id="modal-attack" class="fixed inset-0 modal-bg z-[60] hidden flex items-center justify-center p-4">
+        <div class="bg-white rounded-3xl p-6 w-full max-w-sm shadow-2xl">
+            <h3 class="text-center font-black text-slate-700 uppercase mb-4">Adicionar Ataque</h3>
+            <div class="space-y-3">
+                <input type="text" id="atk-name" class="w-full bg-slate-50 p-3 rounded-xl text-sm font-bold border border-slate-200" placeholder="Nome (Ex: Espada Longa)">
+                <input type="text" id="atk-bonus" class="w-full bg-slate-50 p-3 rounded-xl text-sm font-bold border border-slate-200" placeholder="Bônus (Ex: +5)">
+                <input type="text" id="atk-dmg" class="w-full bg-slate-50 p-3 rounded-xl text-sm font-bold border border-slate-200" placeholder="Dano (Ex: 1d8 + 3)">
+            </div>
+            <div class="grid grid-cols-2 gap-3 mt-6">
+                <button onclick="app.closeModal('modal-attack')" class="p-3 rounded-xl text-xs font-black uppercase text-slate-500 hover:bg-slate-100">Cancelar</button>
+                <button onclick="app.saveAttack()" class="bg-indigo-600 text-white p-3 rounded-xl text-xs font-black uppercase shadow-lg shadow-indigo-200">Salvar</button>
+            </div>
+        </div>
+    </div>
+
+    <!-- MODAL CONFIRMAÇÃO -->
+    <div id="modal-confirm" class="fixed inset-0 modal-bg z-[60] hidden flex items-center justify-center p-4">
+        <div class="bg-white rounded-3xl p-6 w-full max-w-sm shadow-2xl text-center">
+            <div class="w-12 h-12 bg-amber-100 text-amber-600 rounded-full flex items-center justify-center mx-auto mb-4"><i data-lucide="alert-triangle" class="w-6 h-6"></i></div>
+            <h3 class="font-black text-slate-800 uppercase mb-2">Tem certeza?</h3>
+            <p id="confirm-msg" class="text-xs text-slate-500 font-medium mb-6">Essa ação não pode ser desfeita.</p>
+            <div class="grid grid-cols-2 gap-3">
+                <button onclick="app.closeModal('modal-confirm')" class="p-3 rounded-xl text-xs font-black uppercase text-slate-500 hover:bg-slate-100">Não</button>
+                <button id="btn-confirm-yes" class="bg-amber-500 text-white p-3 rounded-xl text-xs font-black uppercase shadow-lg shadow-amber-200">Sim</button>
+            </div>
+        </div>
+    </div>
+
+    <!-- Floating Dice & Modal -->
+    <button onclick="app.toggleDiceModal()" class="fixed bottom-6 right-6 bg-indigo-600 text-white w-14 h-14 rounded-full shadow-2xl flex items-center justify-center hover:scale-110 active:scale-90 transition-all z-50"><i data-lucide="dices" class="w-8 h-8"></i></button>
+    <div id="dice-modal" class="fixed inset-0 modal-bg z-[60] hidden flex items-center justify-center p-4" onclick="if(event.target === this) app.toggleDiceModal()">
+        <div class="bg-white rounded-3xl p-6 w-full max-w-sm shadow-2xl transform transition-all scale-100">
+            <h3 class="text-center font-black text-slate-700 uppercase mb-4">Rolador de Dados</h3>
+            <div id="dice-result" class="text-center text-6xl font-black text-indigo-600 min-h-[5rem] flex items-center justify-center mb-6">0</div>
+            <div class="grid grid-cols-3 gap-3">
+                <button onclick="app.rollDice(4)" class="bg-slate-100 p-3 rounded-xl font-bold text-slate-600 hover:bg-slate-200">d4</button>
+                <button onclick="app.rollDice(6)" class="bg-slate-100 p-3 rounded-xl font-bold text-slate-600 hover:bg-slate-200">d6</button>
+                <button onclick="app.rollDice(8)" class="bg-slate-100 p-3 rounded-xl font-bold text-slate-600 hover:bg-slate-200">d8</button>
+                <button onclick="app.rollDice(10)" class="bg-slate-100 p-3 rounded-xl font-bold text-slate-600 hover:bg-slate-200">d10</button>
+                <button onclick="app.rollDice(12)" class="bg-slate-100 p-3 rounded-xl font-bold text-slate-600 hover:bg-slate-200">d12</button>
+                <button onclick="app.rollDice(20)" class="bg-indigo-600 p-3 rounded-xl font-bold text-white hover:bg-indigo-700 shadow-lg shadow-indigo-200">d20</button>
+            </div>
+            <button onclick="app.toggleDiceModal()" class="mt-6 w-full text-center text-slate-400 font-bold text-sm uppercase">Fechar</button>
+        </div>
+    </div>
+
+    <!-- LOGICA DO APP -->
+    <script>
+        // --- BANCO DE DADOS (DB) ---
+        const DB = {
+            racas: [
+                { nome: "Humano", bonus: {FOR:1,DES:1,CON:1,INT:1,SAB:1,CAR:1}, desloc: "9m", tracos: ["Versatilidade"], pericias: [] },
+                { nome: "Shadar-Kai", bonus: {DES:2,CON:1}, desloc: "9m", tracos: ["Visão Escuro", "Resist. Necrótica", "Teletransporte"], pericias: ["Percepção"] },
+                { nome: "Elfo (Alto)", bonus: {DES:2,INT:1}, desloc: "9m", tracos: ["Visão Escuro", "Transe", "Truque"], pericias: ["Percepção"] },
+                { nome: "Anão (Colina)", bonus: {CON:2,SAB:1}, desloc: "7.5m", tracos: ["Visão Escuro", "Resist. Veneno"], pericias: [] },
+                { nome: "Draconato", bonus: {FOR:2,CAR:1}, desloc: "9m", tracos: ["Sopro Dracônico"], pericias: [] },
+                { nome: "Tiefling", bonus: {CAR:2,INT:1}, desloc: "9m", tracos: ["Visão Escuro", "Legado Infernal"], pericias: [] },
+                { nome: "Meio-Orc", bonus: {FOR:2,CON:1}, desloc: "9m", tracos: ["Ataques Selvagens"], pericias: ["Intimidação"] }
+            ],
+            classes: [
+                { nome: "Guerreiro", hd: 10, saves: ["FOR", "CON"], pick: 2, magic: "Third", stat: "INT", skills: ["Acrobacia", "Adestrar Animais", "Atletismo", "História", "Intuição", "Intimidação", "Percepção", "Sobrevivência"], subs: ["Campeão", "Mestre de Batalha", "Cavaleiro Arcano"], backgrounds: ["Soldado", "Nobre", "Herói do Povo"], equip: ["Cota de Malha", "Espada Longa", "Escudo", "Besta Leve + 20 virotes", "Pacote de Aventureiro"] },
+                { nome: "Ladino", hd: 8, saves: ["DES", "INT"], pick: 4, magic: "Third", stat: "INT", skills: ["Acrobacia", "Atletismo", "Atuação", "Enganação", "Furtividade", "Intimidação", "Intuição", "Investigação", "Percepção", "Persuasão", "Prestidigitação"], subs: ["Assassino", "Ladrão", "Trapaceiro Arcano", "Fantasma"], backgrounds: ["Criminoso", "Charlatão", "Órfão"], equip: ["Rapieira", "Arco Curto + 20 flechas", "Armadura de Couro", "Adaga x2", "Ferramentas de Ladrão", "Pacote de Assaltante"] },
+                { nome: "Druida", hd: 8, saves: ["INT", "SAB"], pick: 2, magic: "Full", stat: "SAB", skills: ["Adestrar Animais", "Arcanismo", "Intuição", "Medicina", "Natureza", "Percepção", "Religião", "Sobrevivência"], subs: ["Círculo da Terra", "Círculo da Lua", "Círculo dos Sonhos"], backgrounds: ["Eremita", "Forasteiro"], equip: ["Escudo de Madeira", "Cimitarra", "Armadura de Couro", "Pacote de Explorador", "Foco Druídico"] },
+                { nome: "Mago", hd: 6, saves: ["INT", "SAB"], pick: 2, magic: "Full", stat: "INT", skills: ["Arcanismo", "História", "Intuição", "Investigação", "Medicina", "Religião"], subs: ["Escola de Evocação", "Escola de Abjuração", "Escola de Necromancia", "Lâmina Cantante"], backgrounds: ["Sábio", "Acólito"], equip: ["Bordão", "Bolsa de Componentes ou Foco Arcano", "Grimório", "Pacote de Estudioso"] },
+                { nome: "Clérigo", hd: 8, saves: ["SAB", "CAR"], pick: 2, magic: "Full", stat: "SAB", skills: ["História", "Intuição", "Medicina", "Persuasão", "Religião"], subs: ["Domínio da Vida", "Domínio da Guerra", "Domínio da Luz", "Domínio da Tempestade"], backgrounds: ["Acólito", "Eremita"], equip: ["Maça", "Cota de Escamas", "Escudo", "Pacote de Sacerdote", "Símbolo Sagrado"] },
+                { nome: "Bardo", hd: 8, saves: ["DES", "CAR"], pick: 3, magic: "Full", stat: "CAR", skills: ["Todas"], subs: ["Colégio do Saber", "Colégio da Bravura", "Colégio das Espadas"], backgrounds: ["Artista", "Charlatão"], equip: ["Rapieira", "Instrumento Musical", "Armadura de Couro", "Adaga", "Pacote de Artista"] },
+                { nome: "Paladino", hd: 10, saves: ["SAB", "CAR"], pick: 2, magic: "Half", stat: "CAR", skills: ["Atletismo", "Intimidação", "Intuição", "Medicina", "Persuasão", "Religião"], subs: ["Juramento de Devoção", "Juramento de Vingança"], backgrounds: ["Nobre", "Soldado", "Acólito"], equip: ["Espada Longa", "Escudo", "Azagaia x5", "Cota de Malha", "Símbolo Sagrado", "Pacote de Explorador"] },
+                { nome: "Bárbaro", hd: 12, saves: ["FOR", "CON"], pick: 2, magic: "Nenhum", stat: "FOR", skills: ["Adestrar Animais", "Atletismo", "Intimidação", "Natureza", "Percepção", "Sobrevivência"], subs: ["Furioso", "Totem", "Zelote", "Fera"], backgrounds: ["Forasteiro", "Herói do Povo"], equip: ["Machado Grande", "Machadinha x2", "Azagaia x4", "Pacote de Explorador"] },
+                { nome: "Monge", hd: 8, saves: ["FOR", "DES"], pick: 2, magic: "Ki", stat: "SAB", skills: ["Acrobacia", "Atletismo", "Furtividade", "História", "Intuição", "Religião"], subs: ["Mão Aberta", "Sombra"], backgrounds: ["Eremita", "Órfão"], equip: ["Espada Curta", "Pacote de Aventureiro", "Dardo x10"] },
+                { nome: "Feiticeiro", hd: 6, saves: ["CON", "CAR"], pick: 2, magic: "Full", stat: "CAR", skills: ["Arcanismo", "Enganação", "Intuição", "Intimidação", "Persuasão", "Religião"], subs: ["Dracônica", "Selvagem"], backgrounds: ["Eremita", "Nobre", "Sábio"], equip: ["Besta Leve + 20 virotes", "Bolsa de Componentes ou Foco Arcano", "Pacote de Aventureiro", "Adaga x2"] },
+                { nome: "Bruxo", hd: 8, saves: ["SAB", "CAR"], pick: 2, magic: "Pact", stat: "CAR", skills: ["Arcanismo", "Enganação", "História", "Intimidação", "Investigação", "Natureza", "Religião"], subs: ["Arquifada", "Corruptor"], backgrounds: ["Charlatão", "Eremita", "Sábio"], equip: ["Besta Leve + 20 virotes", "Bolsa de Componentes ou Foco Arcano", "Pacote de Estudioso", "Armadura de Couro", "Adaga x2", "Arma Simples"] },
+                { nome: "Patrulheiro", hd: 10, saves: ["FOR", "DES"], pick: 3, magic: "Half", stat: "SAB", skills: ["Adestrar Animais", "Atletismo", "Furtividade", "Intuição", "Investigação", "Natureza", "Percepção", "Sobrevivência"], subs: ["Caçador", "Mestre das Feras"], backgrounds: ["Forasteiro", "Herói do Povo"], equip: ["Cota de Escamas ou Couro", "Espada Curta x2", "Pacote de Explorador", "Arco Longo + 20 flechas"] }
+            ],
+            antecedentes: [
+                { nome: "Acólito", skills: ["Intuição", "Religião"], gold: 15, equip: ["Símbolo sagrado", "Livro de preces", "5 varetas de incenso", "Vestes", "Roupas comuns"] },
+                { nome: "Artesão de Guilda", skills: ["Intuição", "Persuasão"], gold: 15, equip: ["Ferramentas de artesão", "Carta de apresentação", "Roupas de viajante"] },
+                { nome: "Artista", skills: ["Acrobacia", "Atuação"], gold: 15, equip: ["Instrumento musical", "Presente de admirador", "Traje de figurino"] },
+                { nome: "Charlatão", skills: ["Enganação", "Prestidigitação"], gold: 15, equip: ["Roupas finas", "Kit de disfarce", "Ferramentas de trapaça"] },
+                { nome: "Criminoso", skills: ["Enganação", "Furtividade"], gold: 15, equip: ["Pé de cabra", "Roupas escuras comuns com capuz"] },
+                { nome: "Eremita", skills: ["Medicina", "Religião"], gold: 5, equip: ["Estojo de pergaminho cheio de notas", "Cobertor de inverno", "Roupas comuns", "Kit de herbalismo"] },
+                { nome: "Forasteiro", skills: ["Atletismo", "Sobrevivência"], gold: 10, equip: ["Bordão", "Armadilha de caça", "Troféu de animal", "Roupas de viajante"] },
+                { nome: "Herói do Povo", skills: ["Adestrar Animais", "Sobrevivência"], gold: 10, equip: ["Ferramentas de artesão", "Pá", "Pote de ferro", "Roupas comuns"] },
+                { nome: "Marinheiro", skills: ["Atletismo", "Percepção"], gold: 10, equip: ["Clava", "50m de corda de seda", "Pedra da sorte", "Roupas comuns"] },
+                { nome: "Nobre", skills: ["História", "Persuasão"], gold: 25, equip: ["Roupas finas", "Anel de sinete", "Pergaminho de pedigree"] },
+                { nome: "Órfão", skills: ["Furtividade", "Prestidigitação"], gold: 10, equip: ["Faca pequena", "Mapa da cidade", "Rato de estimação", "Lembrança dos pais", "Roupas comuns"] },
+                { nome: "Sábio", skills: ["Arcanismo", "História"], gold: 10, equip: ["Tinta preta", "Pena", "Faca pequena", "Carta de colega morto", "Roupas comuns"] },
+                { nome: "Soldado", skills: ["Atletismo", "Intimidação"], gold: 10, equip: ["Insígnia de posto", "Troféu de inimigo", "Conjunto de dados ou baralho", "Roupas comuns"] }
+            ],
+            pericias: [
+                { n: "Acrobacia", s: "DES" }, { n: "Adestrar Animais", s: "SAB" }, { n: "Arcanismo", s: "INT" }, { n: "Atletismo", s: "FOR" }, { n: "Atuação", s: "CAR" }, { n: "Enganação", s: "CAR" }, { n: "Furtividade", s: "DES" }, { n: "História", s: "INT" }, { n: "Intimidação", s: "CAR" }, { n: "Intuição", s: "SAB" }, { n: "Investigação", s: "INT" }, { n: "Medicina", s: "SAB" }, { n: "Natureza", s: "INT" }, { n: "Percepção", s: "SAB" }, { n: "Persuasão", s: "CAR" }, { n: "Prestidigitação", s: "DES" }, { n: "Religião", s: "INT" }, { n: "Sobrevivência", s: "SAB" }
+            ],
+            lista_magias: [
+                {n:"Ataque Certeiro", l:0, c:["Bardo","Bruxo","Feiticeiro","Mago"]}, {n:"Amizade", l:0, c:["Bardo","Bruxo","Feiticeiro","Mago"]}, {n:"Chama Sagrada", l:0, c:["Clérigo"]}, {n:"Chicote de Espinhos", l:0, c:["Druida"]}, {n:"Consertar", l:0, c:["Bardo","Clérigo","Druida","Feiticeiro","Mago"]}, {n:"Criar Chamas", l:0, c:["Druida"]}, {n:"Druidismo", l:0, c:["Druida"]}, {n:"Espirro Ácido", l:0, c:["Feiticeiro","Mago"]}, {n:"Estabilizar", l:0, c:["Clérigo","Druida"]}, {n:"Golpe Chocante", l:0, c:["Feiticeiro","Mago"]}, {n:"Guia", l:0, c:["Clérigo","Druida"]}, {n:"Ilusão Menor", l:0, c:["Bardo","Bruxo","Feiticeiro","Mago"]}, {n:"Luz", l:0, c:["Bardo","Clérigo","Feiticeiro","Mago"]}, {n:"Mãos Mágicas", l:0, c:["Bardo","Bruxo","Feiticeiro","Mago"]}, {n:"Mensagem", l:0, c:["Bardo","Bruxo","Feiticeiro","Mago"]}, {n:"Prestidigitação", l:0, c:["Bardo","Bruxo","Feiticeiro","Mago"]}, {n:"Proteção contra Lâminas", l:0, c:["Bardo","Bruxo","Feiticeiro","Mago"]}, {n:"Raio de Fogo", l:0, c:["Feiticeiro","Mago"]}, {n:"Raio de Gelo", l:0, c:["Feiticeiro","Mago"]}, {n:"Rajada de Veneno", l:0, c:["Druida","Feiticeiro","Mago"]}, {n:"Rajada Mística", l:0, c:["Bruxo"]}, {n:"Resistência", l:0, c:["Clérigo","Druida"]}, {n:"Shillelagh", l:0, c:["Druida"]}, {n:"Taumaturgia", l:0, c:["Clérigo"]}, {n:"Toque Arrepiante", l:0, c:["Bruxo","Feiticeiro","Mago"]}, {n:"Zombaria Viciosa", l:0, c:["Bardo"]},
+                {n:"Absorver Elementos", l:1, c:["Druida","Mago","Patrulheiro","Feiticeiro"]}, {n:"Alarme", l:1, c:["Mago","Patrulheiro"]}, {n:"Armadura Arcana", l:1, c:["Mago","Feiticeiro"]}, {n:"Bênção", l:1, c:["Clérigo","Paladino"]}, {n:"Bom Fruto", l:1, c:["Druida","Patrulheiro"]}, {n:"Comandar", l:1, c:["Clérigo","Paladino"]}, {n:"Compreender Idiomas", l:1, c:["Bardo","Bruxo","Feiticeiro","Mago"]}, {n:"Curar Ferimentos", l:1, c:["Bardo","Clérigo","Druida","Paladino","Patrulheiro"]}, {n:"Detectar Magia", l:1, c:["Bardo","Clérigo","Druida","Feiticeiro","Mago","Paladino","Patrulheiro"]}, {n:"Detectar Veneno e Doença", l:1, c:["Clérigo","Druida","Paladino","Patrulheiro"]}, {n:"Disfarçar-se", l:1, c:["Bardo","Bruxo","Feiticeiro","Mago"]}, {n:"Duelo Compelido", l:1, c:["Paladino"]}, {n:"Emaranhar", l:1, c:["Druida"]}, {n:"Escudo", l:1, c:["Feiticeiro","Mago"]}, {n:"Escudo da Fé", l:1, c:["Clérigo","Paladino"]}, {n:"Falar com Animais", l:1, c:["Bardo","Druida","Patrulheiro"]}, {n:"Fogo das Fadas", l:1, c:["Bardo","Druida"]}, {n:"Identificar", l:1, c:["Bardo","Mago"]}, {n:"Impeça os Mortos", l:1, c:["Bardo","Clérigo","Mago"]}, {n:"Infligir Ferimentos", l:1, c:["Clérigo"]}, {n:"Leque Cromático", l:1, c:["Feiticeiro","Mago"]}, {n:"Mãos Flamejantes", l:1, c:["Druida","Feiticeiro","Mago"]}, {n:"Marca do Caçador", l:1, c:["Patrulheiro"]}, {n:"Mísseis Mágicos", l:1, c:["Feiticeiro","Mago"]}, {n:"Onda Trovejante", l:1, c:["Bardo","Druida","Feiticeiro","Mago"]}, {n:"Palavra Curativa", l:1, c:["Bardo","Clérigo","Druida"]}, {n:"Passos Longos", l:1, c:["Bardo","Druida","Mago","Patrulheiro"]}, {n:"Perdição", l:1, c:["Bardo","Clérigo"]}, {n:"Proteção contra o Bem e Mal", l:1, c:["Bruxo","Clérigo","Druida","Paladino","Mago"]}, {n:"Queda Suave", l:1, c:["Bardo","Feiticeiro","Mago"]}, {n:"Raio de Enjoo", l:1, c:["Feiticeiro","Mago"]}, {n:"Raio Guia", l:1, c:["Clérigo"]}, {n:"Repreensão Infernal", l:1, c:["Bruxo"]}, {n:"Riso Histérico de Tasha", l:1, c:["Bardo","Mago"]}, {n:"Servo Invisível", l:1, c:["Bardo","Bruxo","Mago"]}, {n:"Sono", l:1, c:["Bardo","Feiticeiro","Mago"]}, {n:"Sussurros Dissonantes", l:1, c:["Bardo"]}, {n:"Vitalidade Falsa", l:1, c:["Feiticeiro","Mago"]},
+                {n:"Abrir", l:2, c:["Bardo","Feiticeiro","Mago"]}, {n:"Acalmar Emoções", l:2, c:["Bardo","Clérigo"]}, {n:"Ajuda", l:2, c:["Clérigo","Paladino"]}, {n:"Alterar-se", l:2, c:["Feiticeiro","Mago"]}, {n:"Arma Espiritual", l:2, c:["Clérigo"]}, {n:"Arma Mágica", l:2, c:["Mago","Paladino"]}, {n:"Aumentar/Reduzir", l:2, c:["Feiticeiro","Mago"]}, {n:"Augúrio", l:2, c:["Clérigo"]}, {n:"Boca Encantada", l:2, c:["Bardo","Mago"]}, {n:"Cegueira/Surdez", l:2, c:["Bardo","Clérigo","Feiticeiro","Mago"]}, {n:"Chama Contínua", l:2, c:["Clérigo","Mago"]}, {n:"Crescer Espinhos", l:2, c:["Druida","Patrulheiro"]}, {n:"Detectar Pensamentos", l:2, c:["Bardo","Feiticeiro","Mago"]}, {n:"Despedaçar", l:2, c:["Bardo","Bruxo","Feiticeiro","Mago"]}, {n:"Escuridão", l:2, c:["Bruxo","Feiticeiro","Mago"]}, {n:"Esfera Flamejante", l:2, c:["Druida","Mago"]}, {n:"Esquentar Metal", l:2, c:["Bardo","Druida"]}, {n:"Imobilizar Pessoa", l:2, c:["Bardo","Clérigo","Druida","Feiticeiro","Bruxo","Mago"]}, {n:"Invisibilidade", l:2, c:["Bardo","Bruxo","Feiticeiro","Mago"]}, {n:"Levitação", l:2, c:["Feiticeiro","Mago"]}, {n:"Localizar Animais ou Plantas", l:2, c:["Bardo","Druida","Patrulheiro"]}, {n:"Localizar Objeto", l:2, c:["Bardo","Clérigo","Druida","Mago","Paladino"]}, {n:"Lufada de Vento", l:2, c:["Druida","Feiticeiro","Mago"]}, {n:"Marca da Punição", l:2, c:["Paladino"]}, {n:"Mensageiro Animal", l:2, c:["Bardo","Druida","Patrulheiro"]}, {n:"Mover Terra", l:2, c:["Druida","Feiticeiro","Mago"]}, {n:"Nuvem de Adagas", l:2, c:["Bardo","Bruxo","Feiticeiro","Mago"]}, {n:"Passo Nebuloso", l:2, c:["Bruxo","Feiticeiro","Mago"]}, {n:"Passos sem Pegadas", l:2, c:["Druida","Patrulheiro"]}, {n:"Patas de Aranha", l:2, c:["Bruxo","Feiticeiro","Mago"]}, {n:"Pele de Árvore", l:2, c:["Druida","Patrulheiro"]}, {n:"Proteção contra Veneno", l:2, c:["Clérigo","Druida","Paladino","Patrulheiro"]}, {n:"Raio Ardente", l:2, c:["Feiticeiro","Mago"]}, {n:"Reflexos", l:2, c:["Feiticeiro","Mago"]}, {n:"Restauração Menor", l:2, c:["Bardo","Clérigo","Druida","Paladino","Patrulheiro"]}, {n:"Silêncio", l:2, c:["Bardo","Clérigo","Patrulheiro"]}, {n:"Sugestão", l:2, c:["Bardo","Bruxo","Feiticeiro","Mago"]}, {n:"Teia", l:2, c:["Feiticeiro","Mago"]}, {n:"Ver o Invisível", l:2, c:["Bardo","Feiticeiro","Mago"]}, {n:"Zona da Verdade", l:2, c:["Bardo","Clérigo","Paladino"]},
+                {n:"Animar Mortos", l:3, c:["Clérigo","Mago"]}, {n:"Aura de Vitalidade", l:3, c:["Paladino"]}, {n:"Bola de Fogo", l:3, c:["Feiticeiro","Mago"]}, {n:"Caminhar na Água", l:3, c:["Clérigo","Druida","Feiticeiro","Patrulheiro"]}, {n:"Clarividência", l:3, c:["Bardo","Clérigo","Feiticeiro","Mago"]}, {n:"Conjurar Animais", l:3, c:["Druida","Patrulheiro"]}, {n:"Contra-Mágica", l:3, c:["Bruxo","Feiticeiro","Mago"]}, {n:"Criar Alimentos", l:3, c:["Clérigo","Paladino"]}, {n:"Dissipar Magia", l:3, c:["Bardo","Clérigo","Druida","Feiticeiro","Mago","Paladino"]}, {n:"Enviar Mensagem", l:3, c:["Bardo","Clérigo","Mago"]}, {n:"Espíritos Guardiões", l:3, c:["Clérigo"]}, {n:"Falar com os Mortos", l:3, c:["Bardo","Clérigo"]}, {n:"Flecha Relampejante", l:3, c:["Patrulheiro"]}, {n:"Forma Gasosa", l:3, c:["Feiticeiro","Mago"]}, {n:"Idiomas", l:3, c:["Bardo","Bruxo","Clérigo","Feiticeiro","Mago"]}, {n:"Imagem Maior", l:3, c:["Bardo","Bruxo","Feiticeiro","Mago"]}, {n:"Lentidão", l:3, c:["Feiticeiro","Mago"]}, {n:"Medo", l:3, c:["Bardo","Bruxo","Feiticeiro","Mago"]}, {n:"Muralha de Vento", l:3, c:["Druida","Patrulheiro"]}, {n:"Nevasca", l:3, c:["Druida","Feiticeiro","Mago"]}, {n:"Névoa Fétida", l:3, c:["Bardo","Feiticeiro","Mago"]}, {n:"Padrão Hipnótico", l:3, c:["Bardo","Bruxo","Feiticeiro","Mago"]}, {n:"Pequena Cabana", l:3, c:["Bardo","Mago"]}, {n:"Proteção contra Energia", l:3, c:["Clérigo","Druida","Feiticeiro","Mago","Patrulheiro"]}, {n:"Relâmpago", l:3, c:["Feiticeiro","Mago"]}, {n:"Remover Maldição", l:3, c:["Clérigo","Paladino","Bruxo","Mago"]}, {n:"Respirar na Água", l:3, c:["Druida","Feiticeiro","Mago","Patrulheiro"]}, {n:"Revivificar", l:3, c:["Clérigo","Paladino"]}, {n:"Rogar Maldição", l:3, c:["Bardo","Clérigo","Mago"]}, {n:"Sinal de Esperança", l:3, c:["Clérigo"]}, {n:"Velocidade", l:3, c:["Feiticeiro","Mago"]}, {n:"Voo", l:3, c:["Bruxo","Feiticeiro","Mago"]}
+            ]
+        };
+
+        const state = {
+            char: {
+                nome: "", raca: "Humano", classe: "Guerreiro", subclasse: "", nivel: 1, antecedente: "", xp: 0, alinhamento: "",
+                vidaAtual: 10, vidaMax: 10, hdAtual: 1, ca: 10, inic: 0, desloc: "9m",
+                atributos: { FOR: 10, DES: 10, CON: 10, INT: 10, SAB: 10, CAR: 10 },
+                profsSalva: [], profsPericia: [], magiasConhecidas: [], slotsGastos: {1:0, 2:0, 3:0, 4:0, 5:0},
+                deathSaves: { success: 0, fail: 0 }, tracosPersonalidade: "", ideais: "", vinculos: "", fraquezas: "", historia: "", inventario: "", magiasTexto: "",
+                ataques: [], moedas: { pc: 0, pp: 0, pe: 0, po: 0, pl: 0 }
+            },
+            criacao: { metodo: "padrao", atribuicoes: { FOR: "", DES: "", CON: "", INT: "", SAB: "", CAR: "" }, periciasClasse: [], dadosRolados: [] },
+            pendingAction: null
+        };
+
+        // CONSTANTES PARA BACKUP DO LOCALSTORAGE
+        const STORAGE_KEY = 'gutto_final_v145';
+        
+        // --- APLICAÇÃO ---
+        const app = {
+            init: function() {
+                // Tenta carregar dados salvos ou injetados
+                let loaded = typeof SAVED_DATA_INJECTED !== 'undefined' ? SAVED_DATA_INJECTED : null;
+                if (!loaded) try { loaded = JSON.parse(localStorage.getItem(STORAGE_KEY)); } catch(e){ console.error("Erro ao ler storage", e); }
+                
+                if (loaded) {
+                    // Mescla o estado salvo com o estado padrão para garantir que novos campos existam
+                    state.char = { ...state.char, ...loaded };
+                    
+                    // Migrações e correções de tipos
+                    if(!state.char.magiasConhecidas) state.char.magiasConhecidas = loaded.magiasSelecionadas || [];
+                    if(!state.char.slotsGastos) state.char.slotsGastos = {1:0, 2:0, 3:0, 4:0, 5:0};
+                    if(!state.char.deathSaves) state.char.deathSaves = { success: 0, fail: 0 };
+                    state.char.nivel = parseInt(state.char.nivel) || 1;
+                    state.char.vidaAtual = parseInt(state.char.vidaAtual) || 10;
+                    state.char.vidaMax = parseInt(state.char.vidaMax) || 10;
+                    if(state.char.hdAtual === undefined) state.char.hdAtual = state.char.nivel;
+                }
+
+                this.renderAll();
+                this.setTab('criacao');
+                
+                // Inicializa ícones
+                if(window.lucide) lucide.createIcons();
+            },
+
+            save: function() { 
+                try {
+                    localStorage.setItem(STORAGE_KEY, JSON.stringify(state.char)); 
+                } catch(e) { console.error("Erro ao salvar", e); }
+            },
+            
+            updateField: function(f, v) { 
+                if(['nivel','vidaAtual','vidaMax','ca','xp'].includes(f)) state.char[f] = parseInt(v) || 0;
+                else state.char[f] = v;
+                this.save(); 
+                if(f==='nome') {
+                    const el = document.getElementById('headerName');
+                    if(el) el.innerText = v || "NOVO HERÓI";
+                }
+                if(f==='vidaAtual') this.renderStatus();
+            },
+            
+            updateCoin: function(t, v) { state.char.moedas[t] = parseInt(v) || 0; this.save(); },
+            
+            setTab: function(t) { 
+                ['status', 'criacao', 'magias', 'bio'].forEach(x => { 
+                    const v = document.getElementById('view-'+x);
+                    const b = document.getElementById('tab-'+x);
+                    if(v) v.classList.toggle('hidden', x!==t); 
+                    if(b) b.classList.toggle('active', x===t); 
+                }); 
+                if(t==='magias') this.renderMagic(); 
+                if(t==='status') this.renderStatus(); 
+                if(t==='bio') this.renderBio(); 
+                if(window.lucide) lucide.createIcons(); 
+            },
+            
+            toggleMenu: function() { 
+                const el = document.getElementById('main-menu');
+                if(el) el.classList.toggle('hidden'); 
+            },
+
+            // GETTERS
+            getClasseObj: () => DB.classes.find(c => c.nome === state.char.classe) || DB.classes[0],
+            getRacaObj: () => DB.racas.find(r => r.nome === state.char.raca) || DB.racas[0],
+            getBgObj: () => DB.antecedentes.find(b => b.nome === state.char.antecedente),
+            getProf: () => Math.floor((state.char.nivel - 1) / 4) + 2,
+            getMod: (v) => Math.floor((v - 10) / 2),
+            getSlotsMax: function(lvl) {
+                const c = this.getClasseObj(); const n = state.char.nivel;
+                if(c.nome === "Bruxo") { const s=n>=17?4:(n>=11?3:(n>=2?2:1)); const l=n>=9?5:(n>=7?4:(n>=5?3:(n>=3?2:1))); return (lvl===l)?s:0; }
+                let eff=0; if(c.magic==="Full") eff=n; else if(c.magic==="Half") eff=Math.floor(n/2); else if(c.magic==="Third") eff=Math.floor(n/3);
+                if(eff===0) return 0;
+                const t=[[0,0,0,0,0],[2,0,0,0,0],[3,0,0,0,0],[4,2,0,0,0],[4,3,0,0,0],[4,3,2,0,0],[4,3,3,0,0],[4,3,3,1,0],[4,3,3,2,0],[4,3,3,3,1],[4,3,3,3,2]];
+                return (t[Math.min(eff, 10)])[lvl-1] || 0;
+            },
+
+            // RENDERS
+            renderAll: function() { 
+                this.renderDropdowns(); 
+                this.renderInputs(); 
+                this.renderStatus(); 
+                this.renderCreation(); 
+                this.renderBio(); 
+                this.renderMagic(); 
+            },
+
+            renderDropdowns: function() {
+                const fill = (id, list, sel) => { 
+                    const el = document.getElementById(id); 
+                    if(!el) return;
+                    el.innerHTML = ""; 
+                    list.forEach(i => { 
+                        const opt = document.createElement("option"); 
+                        opt.value = i.nome||i; 
+                        opt.text = i.nome||i; 
+                        if(opt.value===sel) opt.selected=true; 
+                        el.appendChild(opt); 
+                    }); 
+                };
+                fill('selRaca', DB.racas, state.char.raca); 
+                fill('selClasse', DB.classes, state.char.classe); 
+                fill('selAntecedente', [{nome:"Selecione..."}, ...DB.antecedentes], state.char.antecedente); 
+                fill('selSubclasse', ["Nenhuma", ...this.getClasseObj().subs], state.char.subclasse);
+            },
+
+            renderInputs: function() {
+                const setValue = (id, val) => { const el = document.getElementById(id); if(el) el.value = val; };
+                const setText = (id, val) => { const el = document.getElementById(id); if(el) el.innerText = val; };
+
+                setValue('inpNome', state.char.nome);
+                setText('headerName', state.char.nome || "NOVO HERÓI");
+                setValue('inpNivel', state.char.nivel);
+                setValue('inpVidaAtual', state.char.vidaAtual);
+                setText('txtVidaMax', state.char.vidaMax);
+                setValue('inpCA', state.char.ca);
+                setValue('inpInic', state.char.inic);
+                setValue('inpDesloc', state.char.desloc);
+                setValue('inpXP', state.char.xp||0);
+                setValue('selAlinhamento', state.char.alinhamento);
+                
+                setValue('inpTracos', state.char.tracosPersonalidade);
+                setValue('inpIdeais', state.char.ideais);
+                setValue('inpVinculos', state.char.vinculos);
+                setValue('inpFraquezas', state.char.fraquezas);
+                setValue('inpHistoria', state.char.historia);
+                setValue('inpInventario', state.char.inventario);
+                setValue('inpMagiasText', state.char.magiasTexto);
+            },
+
+            renderBio: function() { 
+                document.getElementById('coin-pc').value = state.char.moedas.pc; 
+                document.getElementById('coin-pp').value = state.char.moedas.pp; 
+                document.getElementById('coin-pe').value = state.char.moedas.pe; 
+                document.getElementById('coin-po').value = state.char.moedas.po; 
+                document.getElementById('coin-pl').value = state.char.moedas.pl; 
+            },
+            
+            renderStatus: function() {
+                const prof = this.getProf(); 
+                document.getElementById('txtProf').innerText = "+"+prof;
+                const percMod = this.getMod(state.char.atributos.SAB) + (state.char.profsPericia.includes("Percepção") ? prof : 0);
+                document.getElementById('txtPassiveWis').innerText = 10 + percMod;
+                document.getElementById('txtHDType').innerText = "d" + this.getClasseObj().hd;
+                document.getElementById('txtHDTotal').innerText = state.char.nivel;
+                document.getElementById('txtHDCurr').innerText = state.char.hdAtual;
+                
+                const dsContainer = document.getElementById('death-saves-container');
+                if(state.char.vidaAtual <= 0) {
+                    dsContainer.classList.remove('hidden');
+                    let sucHtml = ""; for(let i=0; i<3; i++) sucHtml += `<div onclick='app.toggleDeathSave("success", ${i})' class='death-circle success ${i < state.char.deathSaves.success ? 'active' : ''}'></div>`;
+                    document.getElementById('death-success-dots').innerHTML = sucHtml;
+                    let failHtml = ""; for(let i=0; i<3; i++) failHtml += `<div onclick='app.toggleDeathSave("fail", ${i})' class='death-circle fail ${i < state.char.deathSaves.fail ? 'active' : ''}'></div>`;
+                    document.getElementById('death-fail-dots').innerHTML = failHtml;
+                } else { dsContainer.classList.add('hidden'); }
+                
+                const attrCont = document.getElementById('container-atributos'); 
+                if(attrCont) {
+                    attrCont.innerHTML = "";
+                    ['FOR','DES','CON','INT','SAB','CAR'].forEach(a => {
+                        const val = state.char.atributos[a]; const mod = this.getMod(val); const isSave = state.char.profsSalva.includes(a);
+                        attrCont.innerHTML += `<div class='bg-white border border-slate-200 rounded-2xl p-3 flex items-center justify-between shadow-sm'><div class='w-12 text-center'><p class='text-[8px] font-black text-slate-400 uppercase'>${a}</p><div class='text-xl font-black'>${val}</div></div><div class='flex-1 text-center'><span class='text-xl font-black text-indigo-600'>${mod>=0?'+':''}${mod}</span><p class='text-[7px] uppercase font-bold text-slate-300'>Mod</p></div><div class='flex items-center gap-2 bg-slate-50 p-2 rounded-xl border border-slate-100'><div class='chk-skill ${isSave?'checked':''}'></div><span class='text-xs font-black'>${mod+(isSave?prof:0)>=0?'+':''}${mod+(isSave?prof:0)}</span></div></div>`;
+                    });
+                }
+                
+                const skCont = document.getElementById('container-pericias-status');
+                if(skCont) {
+                    skCont.innerHTML = "";
+                    DB.pericias.forEach(p => { const isP = state.char.profsPericia.includes(p.n); const total = this.getMod(state.char.atributos[p.s]) + (isP ? prof : 0); skCont.innerHTML += `<div class='flex items-center justify-between p-2'><div class='flex items-center gap-3'><div class='chk-skill ${isP?'checked':''}'></div><div><p class='text-xs font-bold'>${p.n}</p><p class='text-[8px] uppercase'>${p.s}</p></div></div><span class='text-xs font-black'>${total>=0?'+':''}${total}</span></div>`; });
+                }
+
+                const atkCont = document.getElementById('container-ataques');
+                if(atkCont) {
+                    atkCont.innerHTML = "";
+                    state.char.ataques.forEach((atk, idx) => { atkCont.innerHTML += `<div class="flex items-center justify-between bg-slate-50 p-3 rounded-xl border border-slate-100 mb-2"><div><p class="text-xs font-black text-slate-700">${atk.nome}</p><p class="text-[10px] text-slate-500 font-bold">Atk: <span class="text-indigo-600">${atk.bonus}</span> • Dano: <span class="text-indigo-600">${atk.dano}</span></p></div><button onclick="app.removeAtaque(${idx})" class="text-slate-400 hover:text-red-500 p-2"><i data-lucide="trash" class="w-3 h-3"></i></button></div>`; });
+                    if(state.char.ataques.length === 0) atkCont.innerHTML = "<p class='text-center text-[10px] text-slate-400 py-2'>Nenhum ataque adicionado</p>";
+                }
+                
+                if(window.lucide) lucide.createIcons();
+            },
+            
+            renderCreation: function() {
+                const pool = state.criacao.metodo === 'padrao' ? [15,14,13,12,10,8] : state.criacao.dadosRolados;
+                const display = document.getElementById('pool-display'); 
+                if(display) {
+                    display.innerHTML = "";
+                    const used = Object.values(state.criacao.atribuicoes).map(Number);
+                    pool.forEach((n, i) => { const u = used.filter(x => x === n).length >= pool.slice(0, i+1).filter(x => x === n).length; display.innerHTML += `<span class='w-10 h-10 flex items-center justify-center rounded-xl font-black text-sm ${u?'bg-slate-700 opacity-20 text-white':'bg-indigo-500 text-white shadow-lg scale-105'}'>${n}</span>`; });
+                }
+                
+                const selectors = document.getElementById('creation-selectors'); 
+                if(selectors) {
+                    selectors.innerHTML = "";
+                    ['FOR','DES','CON','INT','SAB','CAR'].forEach(a => {
+                        let opts = `<option value=''>-</option>`; let current = state.criacao.atribuicoes[a]; let poolCopy = [...pool];
+                        Object.entries(state.criacao.atribuicoes).forEach(([k, v]) => { if(k !== a && v) { let idx = poolCopy.indexOf(Number(v)); if(idx > -1) poolCopy.splice(idx, 1); }});
+                        poolCopy.forEach(n => opts += `<option value='${n}' ${n==current?'selected':''}>${n}</option>`);
+                        selectors.innerHTML += `<div class='bg-slate-800 p-2 rounded-xl text-center'><label class='text-[9px] font-black text-slate-400 block mb-1'>${a}</label><select onchange='app.setAttr("${a}", this.value)' class='w-full bg-slate-900 p-1 rounded-lg text-center font-black text-white outline-none'>${opts}</select></div>`;
+                    });
+                }
+
+                const cls = this.getClasseObj(); const raca = this.getRacaObj(); const bg = this.getBgObj();
+                const automatic = [...(raca.pericias || []), ...(bg?bg.skills:[])];
+                document.getElementById('skill-count-badge').innerText = `${state.criacao.periciasClasse.length}/${cls.pick}`;
+                
+                const skDiv = document.getElementById('class-skill-options'); 
+                if(skDiv) {
+                    skDiv.innerHTML = "";
+                    const options = (cls.nome === 'Bardo') ? DB.pericias.map(p=>p.n) : cls.skills;
+                    options.forEach(p => { const owned = automatic.includes(p); const selected = state.criacao.periciasClasse.includes(p); const div = document.createElement('div'); div.className = `flex items-center gap-2 p-2 rounded-lg border cursor-pointer relative ${owned?'bg-emerald-50':(selected?'bg-indigo-50 border-indigo-300':'bg-white')}`; div.onclick = () => { if(!owned) this.toggleSkill(p, cls.pick); }; div.innerHTML = `<div class='chk-skill ${owned?'owned':(selected?'checked':'')}'></div><span class='text-[10px] font-bold'>${p}</span>${owned?'<span class=\'absolute right-2 text-[7px] text-emerald-600 font-black\'>JÁ TEM</span>':''}`; skDiv.appendChild(div); });
+                }
+                
+                const feed = document.getElementById('feedback-bg-skills'); 
+                if(feed) {
+                    feed.innerHTML = ""; automatic.forEach(p => feed.innerHTML += `<span class='text-[9px] font-black bg-emerald-100 text-emerald-700 px-2 py-1 rounded'>${p}</span>`);
+                }
+            },
+            
+            renderMagic: function() {
+                const cls = this.getClasseObj(); const stat = cls.stat || "INT"; const mod = this.getMod(state.char.atributos[stat]); const prof = this.getProf();
+                document.getElementById('txtSpellAttr').innerText = stat; document.getElementById('txtSpellDC').innerText = 8 + prof + mod; document.getElementById('txtSpellAtk').innerText = "+" + (prof + mod);
+                
+                const trCont = document.getElementById('container-tracos'); 
+                if(trCont) {
+                    trCont.innerHTML = ""; 
+                    this.getRacaObj().tracos.forEach(t => trCont.innerHTML += `<span class='bg-white text-indigo-700 text-[10px] font-bold px-3 py-1 rounded-lg border shadow-sm'>${t}</span>`);
+                }
+                
+                const grimorio = document.getElementById('grimorio-container'); 
+                if(!grimorio) return;
+                grimorio.innerHTML = "";
+                
+                if(cls.magic === "Nenhum") { grimorio.innerHTML = "<div class='text-center p-6 text-slate-400 text-xs'>Esta classe não possui o dom da magia.</div>"; return; }
+                const startLvl = (cls.nome === "Paladino" || cls.nome === "Patrulheiro") ? 1 : 0;
+                for(let l = startLvl; l <= 3; l++) {
+                    const maxSlots = l === 0 ? 0 : this.getSlotsMax(l);
+                    if(l > 0 && maxSlots === 0 && cls.nome !== "Bruxo") continue;
+                    const circleDiv = document.createElement('div'); circleDiv.className = "bg-white rounded-2xl border border-slate-200 shadow-sm overflow-hidden";
+                    let headerHtml = `<div class="bg-slate-50 p-3 border-b border-slate-100 flex justify-between items-center"><div class="flex items-center gap-2"><div class="bg-indigo-600 text-white w-6 h-6 rounded flex items-center justify-center font-black text-xs">${l}</div><h4 class="text-[10px] font-black uppercase text-indigo-900">${l===0 ? 'Truques' : 'Círculo '+l}</h4></div>`;
+                    if(l > 0 && maxSlots > 0) { const used = state.char.slotsGastos[l] || 0; headerHtml += `<div class="flex gap-1">`; for(let s=0; s<maxSlots; s++) { headerHtml += `<div onclick="app.toggleSlot(${l}, ${s})" class="slot-pip ${s < used ? 'used' : 'available'}"></div>`; } headerHtml += `</div>`; } headerHtml += `</div>`;
+                    let bodyHtml = `<div class="p-3 space-y-2">`;
+                    const known = state.char.magiasConhecidas.filter(mName => { const mData = DB.lista_magias.find(x => x.n === mName); return mData && mData.l === l; });
+                    known.forEach(k => { bodyHtml += `<div class="flex justify-between items-center bg-indigo-50/50 p-2 rounded-lg border border-indigo-100"><span class="text-xs font-bold text-slate-700">${k}</span><button onclick="app.confirmAction('forgetSpell', '${k}')" class="text-slate-400 hover:text-red-500"><i data-lucide="trash-2" class="w-3 h-3"></i></button></div>`; });
+                    bodyHtml += `<div class="relative mt-2"><select onchange="app.learnSpell(this.value, ${l})" class="w-full bg-slate-100 p-2 rounded-lg text-xs font-bold text-slate-500 outline-none border border-transparent hover:border-indigo-300 transition-colors"><option value="">+ Adicionar Magia</option>${this.getSpellsForClassAndLevel(cls.nome, l).map(s => `<option value="${s.n}">[${s.l}] ${s.n}</option>`).join('')}</select></div>`;
+                    bodyHtml += `</div>`; circleDiv.innerHTML = headerHtml + bodyHtml; grimorio.appendChild(circleDiv);
+                }
+                if(window.lucide) lucide.createIcons();
+            },
+            
+            getSpellsForClassAndLevel(c, l) { return DB.lista_magias.filter(m => m.l === l && m.c.includes(c) && !state.char.magiasConhecidas.includes(m.n)).sort((a,b) => a.n.localeCompare(b.n)); },
+            toggleSlot(lvl, idx) { const current = state.char.slotsGastos[lvl] || 0; if(current < this.getSlotsMax(lvl)) { state.char.slotsGastos[lvl]++; } else { state.char.slotsGastos[lvl] = 0; } this.save(); this.renderMagic(); },
+            learnSpell(n, l) { if(!n) return; state.char.magiasConhecidas.push(n); this.save(); this.renderMagic(); this.showToast("Magia adicionada!"); },
+            
+            // MODAL & UI HELPERS
+            openModal(id) { document.getElementById(id).classList.remove('hidden'); },
+            closeModal(id) { document.getElementById(id).classList.add('hidden'); },
+            openAttackModal() { 
+                document.getElementById('atk-name').value = ""; document.getElementById('atk-bonus').value = ""; document.getElementById('atk-dmg').value = "";
+                this.openModal('modal-attack'); 
+            },
+            saveAttack() {
+                const n = document.getElementById('atk-name').value;
+                if(!n) return;
+                state.char.ataques.push({ 
+                    nome: n, 
+                    bonus: document.getElementById('atk-bonus').value || "+0", 
+                    dano: document.getElementById('atk-dmg').value || "1d6" 
+                });
+                this.save();
+                this.renderStatus();
+                this.closeModal('modal-attack');
+                this.showToast("Ataque adicionado!");
+            },
+            removeAtaque(idx) { 
+                state.char.ataques.splice(idx, 1); this.save(); this.renderStatus(); this.showToast("Ataque removido.");
+            },
+            
+            confirmAction(action, payload) {
+                this.toggleMenu(); // ensure menu closed
+                state.pendingAction = { action, payload };
+                const msgs = { 'reset': 'Isso apagará toda a ficha permanentemente.', 'descansoCurto': 'Gastar 1 Dado de Vida para curar?', 'descansoLongo': 'Recuperar toda Vida e Slots?', 'forgetSpell': `Esquecer a magia "${payload}"?` };
+                document.getElementById('confirm-msg').innerText = msgs[action];
+                this.openModal('modal-confirm');
+            },
+            
+            executeConfirm() {
+                if (!state.pendingAction) return;
+                const { action, payload } = state.pendingAction;
+                
+                if(action === 'reset') { localStorage.removeItem(STORAGE_KEY); location.reload(); }
+                if(action === 'forgetSpell') { state.char.magiasConhecidas = state.char.magiasConhecidas.filter(x => x !== payload); this.save(); this.renderMagic(); this.showToast("Magia esquecida."); }
+                if(action === 'descansoCurto') {
+                    if(state.char.hdAtual > 0) {
+                        const dado = this.getClasseObj().hd; const con = this.getMod(state.char.atributos.CON);
+                        const roll = Math.floor(Math.random() * dado) + 1; const cura = Math.max(0, roll + con);
+                        state.char.hdAtual--; state.char.vidaAtual = Math.min(parseInt(state.char.vidaMax), parseInt(state.char.vidaAtual) + cura);
+                        this.save(); this.renderAll(); this.showToast(`Curou ${cura} PV (Dado ${roll} + CON ${con})`);
+                    } else { this.showToast("Sem Dados de Vida!"); }
+                }
+                if(action === 'descansoLongo') {
+                     state.char.vidaAtual = parseInt(state.char.vidaMax);
+                     const rec = Math.max(1, Math.floor(state.char.nivel/2));
+                     state.char.hdAtual = Math.min(state.char.nivel, state.char.hdAtual + rec);
+                     state.char.slotsGastos = {1:0, 2:0, 3:0, 4:0, 5:0}; 
+                     this.save(); this.renderAll(); this.showToast("Descanso Longo concluído!");
+                }
+                this.closeModal('modal-confirm');
+                state.pendingAction = null;
+            },
+
+            showToast(msg) {
+                const t = document.getElementById('toast');
+                document.getElementById('toast-msg').innerText = msg;
+                t.classList.remove('translate-y-[-100%]', 'opacity-0');
+                setTimeout(() => t.classList.add('translate-y-[-100%]', 'opacity-0'), 3000);
+            },
+
+            setMetodo(m) { state.criacao.metodo = m; document.getElementById('btnMetodoPadrao').classList.toggle('bg-indigo-500', m==='padrao'); document.getElementById('btnMetodoDados').classList.toggle('bg-indigo-500', m==='dados'); document.getElementById('btnRolar').classList.toggle('hidden', m!=='dados'); this.renderCreation(); },
+            rolarDados() { state.criacao.dadosRolados = Array.from({length:6}, ()=>[1,1,1,1].map(()=>Math.floor(Math.random()*6)+1).sort().slice(1).reduce((a,b)=>a+b,0)).sort((a,b)=>b-a); Object.keys(state.criacao.atribuicoes).forEach(k=>state.criacao.atribuicoes[k]=""); this.renderCreation(); },
+            setAttr(a, v) { state.criacao.atribuicoes[a] = v; this.renderCreation(); },
+            toggleSkill(p, l) { if(state.criacao.periciasClasse.includes(p)) state.criacao.periciasClasse = state.criacao.periciasClasse.filter(x=>x!==p); else if(state.criacao.periciasClasse.length<l) state.criacao.periciasClasse.push(p); this.renderCreation(); },
+            setRaca(v) { state.char.raca = v; this.renderAll(); },
+            setClasse(v) { state.char.classe = v; state.char.subclasse = ""; state.criacao.periciasClasse = []; state.char.magiasConhecidas = []; this.renderAll(); },
+            setSubclasse(v) { state.char.subclasse = v; this.save(); },
+            setNivel(v) { let n = parseInt(v); if(isNaN(n)) n = 1; state.char.nivel = Math.max(1, Math.min(20, n)); this.save(); this.renderAll(); },
+            modNivel(delta) { this.setNivel(state.char.nivel + delta); },
+            setAntecedente(v) { state.char.antecedente = v; this.renderCreation(); }, 
+            modHD(v) { state.char.hdAtual = Math.max(0, Math.min(state.char.nivel, state.char.hdAtual + v)); this.renderStatus(); this.save(); },
+            modVida(v) { state.char.vidaAtual = Math.min(state.char.vidaMax, state.char.vidaAtual + v); this.renderInputs(); this.renderStatus(); this.save(); },
+            modVidaMax(v) { state.char.vidaMax = Math.max(1, state.char.vidaMax + v); if(state.char.vidaAtual > state.char.vidaMax) state.char.vidaAtual = state.char.vidaMax; this.renderInputs(); this.renderStatus(); this.save(); },
+            
+            toggleDeathSave(type, index) { if(type === 'success') { if(state.char.deathSaves.success === index + 1) state.char.deathSaves.success = index; else state.char.deathSaves.success = index + 1; } else { if(state.char.deathSaves.fail === index + 1) state.char.deathSaves.fail = index; else state.char.deathSaves.fail = index + 1; } this.renderStatus(); this.save(); },
+            resetDeathSaves() { state.char.deathSaves = {success: 0, fail: 0}; this.renderStatus(); this.save(); },
+            
+            toggleDiceModal() { const el = document.getElementById('dice-modal'); el.classList.toggle('hidden'); if(!el.classList.contains('hidden')) { document.getElementById('dice-result').innerText = "-"; document.getElementById('dice-result').classList.remove('text-indigo-600'); document.getElementById('dice-result').classList.add('text-slate-300'); } },
+            rollDice(sides) { const roll = Math.floor(Math.random() * sides) + 1; const display = document.getElementById('dice-result'); display.innerText = roll; display.classList.remove('text-slate-300'); display.classList.add('text-indigo-600'); if(sides === 20 && roll === 20) { display.classList.add('text-emerald-500'); display.innerText = "NAT 20!"; } else if(sides === 20 && roll === 1) { display.classList.add('text-red-500'); display.innerText = "FALHA!"; } else { display.classList.remove('text-emerald-500', 'text-red-500'); } },
+
+            aplicarCriacao() {
+                const r=this.getRacaObj(), c=this.getClasseObj(), bg=this.getBgObj();
+                Object.entries(state.criacao.atribuicoes).forEach(([a, v]) => { if(v) state.char.atributos[a] = Number(v) + (r.bonus[a] || 0); });
+                state.char.profsSalva = c.saves; state.char.vidaMax = c.hd + this.getMod(state.char.atributos.CON); state.char.vidaAtual = state.char.vidaMax;
+                state.char.profsPericia = [...new Set([...r.pericias, ...(bg?bg.skills:[]), ...state.criacao.periciasClasse])];
+                let itens = []; if(c.equip) itens.push(...c.equip); if(bg && bg.equip) itens.push(...bg.equip);
+                state.char.inventario = itens.join("\n- "); if(state.char.inventario) state.char.inventario = "- " + state.char.inventario;
+                if(bg && bg.gold) state.char.moedas.po = bg.gold;
+                this.save(); this.setTab('status'); this.renderAll(); this.showToast("Personagem Criado!");
+            },
+            
+            exportar() { 
+                this.toggleMenu(); 
+                const d = JSON.stringify(state.char); 
+                const html = document.documentElement.outerHTML.replace(/const SAVED_DATA_INJECTED = (null|{.*?});/, `const SAVED_DATA_INJECTED = ${d};`); 
+                const blob = new Blob([html], {type: 'text/html'}); 
+                const url = URL.createObjectURL(blob); 
+                const a = document.createElement('a'); 
+                a.href = url; 
+                a.download = `Ficha_${state.char.nome || 'Heroi'}.html`; 
+                a.click(); 
+            },
+
+            // --- NOVAS FUNÇÕES DE BACKUP JSON ---
+            baixarBackup: function() {
+                this.toggleMenu(); // Fecha o menu
+                const nomeArquivo = `Ficha_${state.char.nome || 'Heroi'}.json`;
+                const dados = JSON.stringify(state.char, null, 2);
+                const blob = new Blob([dados], {type: "application/json"});
+                const url = URL.createObjectURL(blob);
+                const a = document.createElement('a');
+                a.href = url;
+                a.download = nomeArquivo;
+                document.body.appendChild(a);
+                a.click();
+                document.body.removeChild(a);
+                URL.revokeObjectURL(url);
+                this.showToast("Backup salvo nos Arquivos!");
+            },
+
+            carregarBackup: function() {
+                this.toggleMenu(); // Fecha o menu
+                const input = document.createElement('input');
+                input.type = 'file';
+                input.accept = '.json';
+                input.onchange = e => {
+                    const file = e.target.files[0];
+                    if (!file) return;
+                    const reader = new FileReader();
+                    reader.onload = readerEvent => {
+                        try {
+                            const conteudo = readerEvent.target.result;
+                            const dadosCarregados = JSON.parse(conteudo);
+                            if (dadosCarregados.atributos && dadosCarregados.classe) {
+                                state.char = dadosCarregados;
+                                app.save();
+                                app.renderAll();
+                                app.showToast("Ficha carregada com sucesso!");
+                            } else {
+                                alert("Erro: O arquivo selecionado não parece ser uma ficha válida.");
+                            }
+                        } catch (erro) {
+                            console.error(erro);
+                            alert("Erro ao ler o arquivo. Verifique se é um JSON válido.");
+                        }
+                    };
+                    reader.readAsText(file, 'UTF-8');
+                };
+                input.click();
+            }
+        };
+
+        // INICIALIZAÇÃO SEGURA
+        window.addEventListener('DOMContentLoaded', () => {
+            window.app = app;
+            document.getElementById('btn-confirm-yes').addEventListener('click', () => app.executeConfirm());
+            app.init();
+        });
+    </script>
+</body>
+</html>
